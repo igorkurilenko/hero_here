@@ -360,6 +360,34 @@ void _redirectsTests() {
     expect(find.byKey(_shuttleKey), findsNothing);
   });
 
+  for (final chained in [false, true]) {
+    testWidgets('ignores a landing${chained ? ' with another leg queued' : ''} '
+        'on the frame the switcher unmounts, as on the web', (tester) async {
+      final slot = ValueNotifier(0);
+      addTearDown(slot.dispose);
+
+      await tester.pumpWidget(_SlotSwitcher(slot: slot));
+      await tester.pumpAndSettle();
+
+      slot.value = 1;
+      await _pumpSwitch(tester);
+      if (chained) {
+        slot.value = 2;
+        await _pumpSwitch(tester);
+      }
+      await tester.pump(HeroHere.defaultFlightAnimationDuration - _frame);
+      expect(find.byKey(_shuttleKey), findsOneWidget);
+
+      // Replace the switcher on the last tick, before the landing runs.
+      final binding = tester.binding;
+      binding.attachRootWidget(binding.wrapWithDefaultView(const SizedBox()));
+      await _pumpWebFrame(tester, _frame * 2);
+
+      expect(find.byType(HeroHereSwitcher), findsNothing);
+      expect(binding.transientCallbackCount, 0);
+    });
+  }
+
   for (final web in [false, true]) {
     testWidgets('shows a shuttle that lands on a hero a switch took away, and '
         'flies it on${web ? ', as on the web' : ''}', (tester) async {
