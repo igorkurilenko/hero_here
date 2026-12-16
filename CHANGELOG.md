@@ -1,3 +1,9 @@
+## 2.4.1
+
+### Fixes
+
+* Fix an error on the web when a `HeroHereSwitcher` goes away on the frame a flight lands. The flight could dispose its animation controller twice or try to start another leg after disposal.
+
 ## 2.4.0
 
 ### Features
