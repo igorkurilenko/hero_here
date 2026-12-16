@@ -234,10 +234,9 @@ class _Flight extends ChangeNotifier {
   /// no switch since. They hide until it ends.
   final _latecomers = <_Hero>{};
 
-  /// Counts the runs of the flight's animation and the flight's end. A run's
-  /// completion that comes after a later run started or the flight ended does
-  /// nothing: on the web, it comes after the frame it landed on, so after a
-  /// switch on that frame that redirected or stopped the flight.
+  /// On the web a run's completion comes after the frame of its last tick.
+  /// Starting a new run or disposing the flight invalidates that completion,
+  /// including when the switcher unmounts.
   int _runs = 0;
 
   _Flight({
@@ -375,6 +374,7 @@ class _Flight extends ChangeNotifier {
 
   @override
   void dispose() {
+    _runs++;
     _controller.dispose();
     super.dispose();
   }
@@ -488,7 +488,6 @@ class _Flight extends ChangeNotifier {
   /// this flight's switcher, where its tag shows another hero now, unless
   /// the switcher it's in now hides it.
   void _end({_Hero? landedOn, _Hero? left}) {
-    _runs++;
     if (landedOn != null && !landedOn.mounted) {
       left?.offstage = false;
     } else {
