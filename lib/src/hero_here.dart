@@ -15,6 +15,8 @@
 import 'dart:collection';
 import 'dart:math' as math;
 
+// The 2.x layouts provide the Material ancestor Flutter's InkWell looks up.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';

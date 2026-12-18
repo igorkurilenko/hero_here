@@ -1,3 +1,9 @@
+## 2.4.2
+
+### Compatibility
+
+* Suppress the Flutter 3.50 deprecation notice on the `material.dart` import. Both `HeroHereSwitcher` layouts still provide the `Material` ancestor that Flutter's `InkWell` needs.
+
 ## 2.4.1
 
 ### Fixes
