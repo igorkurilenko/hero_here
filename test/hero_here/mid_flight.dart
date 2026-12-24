@@ -336,6 +336,40 @@ void _midFlightTests() {
       _rectMoreOrLessEquals(Rect.lerp(from, to, t)!),
     );
   });
+
+  testWidgets('follows the hero on the frame its list padding changes', (
+    tester,
+  ) async {
+    final inList = ValueNotifier(false);
+    addTearDown(inList.dispose);
+    final padding = ValueNotifier(const EdgeInsets.only(top: 20));
+    addTearDown(padding.dispose);
+
+    await tester.pumpWidget(_ListSwitcher(inList: inList, padding: padding));
+    await tester.pumpAndSettle();
+    final from = tester.getTopLeft(find.byKey(const ValueKey('a')));
+
+    inList.value = true;
+    await _pumpSwitch(tester);
+    await tester.pump(_ListSwitcher.duration ~/ 4);
+    final shuttle = find.byKey(_shuttleKey);
+    expect(shuttle, findsOneWidget);
+    final b = _boxOf(const ValueKey('b'), skipOffstage: false);
+    final before = tester.getTopLeft(b);
+
+    // The list resolves its new padding after the flight lays out.
+    padding.value = const EdgeInsets.only(top: 100);
+    await tester.pump(_ListSwitcher.duration ~/ 4);
+
+    final to = tester.getTopLeft(b);
+    expect(to, before + const Offset(0, 80));
+    expect(_paintedAt(_layerOf(tester, shuttle)!), Offset.lerp(from, to, .5));
+
+    await tester.pumpAndSettle();
+    expect(shuttle, findsNothing);
+    expect(_paintedInPlace(tester, b), isTrue);
+    expect(tester.getTopLeft(b), to);
+  });
 }
 
 /// Phase 0 shows hero 'a' in the first slot of [_slotRects]. Phase 1 adds
@@ -682,12 +716,13 @@ class _PageSwitcher extends StatelessWidget {
 /// after the items, in the list, so 'a' flies there. Its flight runs at an
 /// even pace over [duration].
 class _ListSwitcher extends StatelessWidget {
-  const _ListSwitcher({required this.inList, required this.items});
+  const _ListSwitcher({required this.inList, this.items, this.padding});
 
   static const duration = Duration(seconds: 1);
 
   final ValueNotifier<bool> inList;
-  final ValueNotifier<List<String>> items;
+  final ValueListenable<List<String>>? items;
+  final ValueListenable<EdgeInsets>? padding;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -710,11 +745,12 @@ class _ListSwitcher extends StatelessWidget {
             children: [
               SizedBox(height: 40, child: inList ? null : hero('a')),
               Expanded(
-                child: ValueListenableBuilder(
-                  valueListenable: items,
-                  builder: (context, items, _) => ListView(
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([items, padding]),
+                  builder: (context, _) => ListView(
+                    padding: padding?.value,
                     children: [
-                      for (final item in items)
+                      for (final item in items?.value ?? const <String>[])
                         SizedBox(key: ValueKey(item), height: 50),
                       if (inList) Align(alignment: .topLeft, child: hero('b')),
                     ],

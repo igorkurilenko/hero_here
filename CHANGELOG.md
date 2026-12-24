@@ -1,3 +1,9 @@
+## 2.4.3
+
+### Fixes
+
+* Fix an error when a list's padding changes during a hero flight.
+
 ## 2.4.2
 
 ### Compatibility
