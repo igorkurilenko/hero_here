@@ -128,8 +128,13 @@ extension _RenderBox on RenderBox {
     RenderObject? node = this;
     while (node != null && node != ancestor) {
       final parent = node.parent;
-      if (parent is RenderSliver && parent.childScrollOffset(node) == null) {
-        return null;
+      if (parent is RenderSliver) {
+        // After a padding change, childScrollOffset needs the insets that
+        // the sliver resolves on its next layout.
+        if (parent case RenderSliverEdgeInsetsPadding(resolvedPadding: null)) {
+          return null;
+        }
+        if (parent.childScrollOffset(node) == null) return null;
       }
       node = parent;
     }
